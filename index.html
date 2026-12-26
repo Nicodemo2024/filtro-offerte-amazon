@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Filtro offerte Amazon</title>
+<meta name="claude:search" content="App in italiano per valutare le offerte Amazon di elettronica. Si inseriscono prodotto, prezzo attuale e prezzo abituale, si sceglie il ribasso minimo con un cursore e l'elenco mostra le offerte che lo superano, con barre ed etichette. Fondo azzurro ghiaccio con accento rosa. Anche: tracker prezzi, calcolatore di sconto reale, lista dei desideri.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f5fa);--soft:light-dark(#3d5a66,#a3c2ce);--panel:light-dark(#fff,#0d3242);--line:light-dark(#a9cbd7,#2a5567);--hot:#ff2e7e;--err:light-dark(#b00045,#ff8db6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,output,.pct{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.1;margin:0}
+.band{padding:28px max(5vw,16px)}.in{max-width:1240px;margin:auto}
+button,.btn{font:600 16px/1.2 Inter,sans-serif;min-height:44px;padding:10px 16px;border:1.5px solid var(--ink);border-radius:6px;background:none;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.main{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding-bottom:8px}.top h1{font-size:32px}
+.dial{display:flex;flex-wrap:wrap;align-items:end;gap:8px 28px;margin:20px 0 18px}
+.dial output{font-size:clamp(72px,16vw,136px);line-height:.85;letter-spacing:-.04em}
+.dial div{flex:1 1 260px}.dial label{font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0;cursor:pointer}
+.ends{display:flex;justify-content:space-between;color:var(--soft);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0}.chips legend{font-weight:600;margin-bottom:8px;padding:0}
+.chips label{position:relative;cursor:pointer}.chips input{position:absolute;opacity:0;inset:0}
+.chips span{display:flex;align-items:center;min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);border-radius:6px}
+.chips input:checked+span{background:var(--ink);color:var(--bg)}
+.chips input:focus-visible+span{outline:3px solid var(--hot);outline-offset:2px}
+</style>
+<header class="band top"><div class="in">
+<h1>Filtro offerte Amazon</h1>
+<div class="dial"><output id="out" for="soglia">40%</output>
+<div><label for="soglia">Ribasso minimo sul prezzo abituale</label>
+<input type="range" id="soglia" min="10" max="90" step="5" value="40">
+<div class="ends"><span>10%</span><span>90%</span></div></div></div>
+<fieldset class="chips" id="chips"><legend>Categorie</legend></fieldset>
+</div></header>
+<style>
+.cols{display:grid;gap:28px;align-items:start}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) 360px}.jump{display:none}}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+h2{font-size:24px}
+.item{background:var(--panel);border-radius:8px;padding:16px;margin-bottom:12px}
+.item h3{font-size:19px;overflow-wrap:anywhere}
+.row{display:flex;justify-content:space-between;gap:16px}
+.pct{font-size:36px;flex:none}
+.meta{color:var(--soft);font-size:14px;margin:4px 0 0}
+.price{margin:10px 0 0}.price b{font-size:20px}
+.bar{position:relative;height:14px;background:var(--bg);margin:12px 0;border-radius:3px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:3px}.bar.hot i{background:var(--hot)}
+.bar u{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);outline:1px solid var(--panel)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tags span{font-size:14px;font-weight:600;padding:3px 9px;border-radius:4px;border:1.5px solid var(--ink)}
+.tags .hot{background:var(--hot);border-color:var(--hot);color:#06222e}.tags .ok{background:var(--ink);color:var(--bg)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts>*{flex:1 1 auto}
+.empty{border:1.5px dashed var(--soft);border-radius:8px;padding:24px;margin-bottom:12px}.empty p{margin:8px 0 0}
+details{margin-top:20px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;text-decoration:underline}
+#verif{margin-top:28px}#verif h2{margin-bottom:12px}
+</style>
+<main class="band"><div class="in cols">
+<section aria-live="polite">
+<div class="head"><h2 id="tit">Offerte sopra soglia</h2><button class="main jump" id="jump">Aggiungi prodotto</button></div>
+<div id="lista"><div class="empty">Carico i tuoi prodotti…</div></div>
+<div id="verif" hidden><h2>Sconto da verificare</h2><div id="lverif"></div></div>
+<details id="sotto" hidden><summary id="nsotto"></summary><div id="lsotto"></div></details>
+</section>
+<style>
+form{background:var(--panel);border-radius:8px;padding:20px;display:grid;gap:14px;scroll-margin-top:12px}
+form label{font-weight:600;display:grid;gap:5px}form small{font-weight:400;color:var(--soft);font-size:14px}
+form input,form select{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:9px 11px;border:1.5px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+#calc{border-top:1.5px solid var(--line);padding-top:12px}#calc b{font:500 30px/1.1 "Space Grotesk",Inter,sans-serif;display:block}
+#err{color:var(--err);font-weight:600;margin:0}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:460px;margin:auto;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#toast button{color:inherit;border-color:currentColor}
+</style>
+<form id="f" novalidate>
+<h2 id="ft">Aggiungi prodotto</h2>
+<label for="nome">Nome<input id="nome" maxlength="160" autocomplete="off" placeholder="Es. SSD NVMe 2 TB"></label>
+<label for="cat">Categoria<select id="cat"></select></label>
+<label for="link">Link Amazon <small>Facoltativo. Puoi incollare il testo condiviso dall'app.</small><input id="link" autocomplete="off" inputmode="url"></label>
+<div class="two">
+<label for="prezzo">Prezzo attuale €<input id="prezzo" inputmode="decimal" autocomplete="off" placeholder="89,99"></label>
+<label for="abituale">Prezzo abituale €<input id="abituale" inputmode="decimal" autocomplete="off" placeholder="149,00"></label>
+</div>
+<small>Per il prezzo abituale usa lo storico o altri negozi, non il prezzo barrato: spesso è gonfiato.</small>
+<label for="desid">Prezzo desiderato € <small>Facoltativo</small><input id="desid" inputmode="decimal" autocomplete="off"></label>
+<div id="calc"><b id="cv">–</b><small id="ct">Inserisci i due prezzi per vedere il ribasso reale.</small></div>
+<p id="err" role="alert" hidden></p>
+<button class="main" id="salva">Salva prodotto</button>
+<button type="button" id="annulla" hidden>Annulla modifica</button>
+</form>
+</div></main>
+<div id="toast" role="status" hidden><span id="tm"></span><button id="undo">Annulla</button></div>
+<script>
+// Versione locale: salva i prodotti nel browser (localStorage) invece che nell'account Claude.
+{
+const K='offerte-prodotti',subs=[];
+const read=()=>JSON.parse(localStorage.getItem(K)||'{}');
+const emit=()=>{const o=read();subs.forEach(f=>f({metadata:{fromCache:false},docs:Object.keys(o).map(id=>({id,data:()=>o[id]}))}))};
+const change=fn=>{const o=read();fn(o);localStorage.setItem(K,JSON.stringify(o));emit()};
+window.claude={use:async()=>({
+  doc:p=>{const id=p.split('/')[1];return{set:async d=>change(o=>{o[id]=d}),delete:async()=>change(o=>{delete o[id]})}},
+  collection:()=>({onSnapshot:f=>{subs.push(f);emit()}})
+})};
+addEventListener('storage',e=>{if(e.key===K)emit()});
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const CATS={tel:'Smartphone e tablet',pc:'PC, SSD e memorie',tv:'TV, audio e smart home',casa:'Elettrodomestici'};
+const FIELDS=['nome','cat','link','prezzo','abituale','desid'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const eur=n=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const num=s=>{s=String(s).replace(/[€\s]/g,'');if(!s)return null;
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+  return /^\d+(\.\d+)?$/.test(s)&&+s>0?+s:NaN};
+const off=p=>p.abituale>0&&p.prezzo>0?(p.abituale-p.prezzo)/p.abituale*100:null;
+// Arrotonda per difetto: 39,6% non deve sembrare 40%
+const show=d=>(d<0?'+'+Math.ceil(-d):'-'+Math.floor(d+1e-9))+'%';
+const amazon=s=>{const m=String(s).match(/https:\/\/[^\s<>"']+/i);if(!m)return null;
+  try{const u=new URL(m[0]);return /(^|\.)(amazon\.[a-z.]{2,6}|amzn\.(eu|to|it))$/i.test(u.hostname)?u.href:null}catch{return null}};
+let db=null,items=[],edit=null,ready=false,problem='',lost=null,timer;
+let pref={soglia:40,cats:Object.keys(CATS)};
+try{const p=JSON.parse(localStorage.getItem('offerte-pref'));if(p&&p.soglia>=10&&p.soglia<=90&&Array.isArray(p.cats))pref=p}catch{}
+const keep=()=>{try{localStorage.setItem('offerte-pref',JSON.stringify(pref))}catch{}};
+
+$('chips').insertAdjacentHTML('beforeend',Object.entries(CATS).map(([k,v])=>`<label><input type="checkbox" id="c-${k}" value="${k}"${pref.cats.includes(k)?' checked':''}><span>${v}</span></label>`).join(''));
+$('cat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('soglia').value=pref.soglia;
+
+const card=p=>{
+  const d=off(p),q=encodeURIComponent(p.nome),url=amazon(p.link)||'https://www.amazon.it/s?k='+q,t=[];
+  if(d===null)t.push('<span>Sconto da verificare</span>');
+  else if(d>=50)t.push('<span class="hot">Prezzo anomalo</span>');
+  else if(d>=pref.soglia)t.push('<span class="ok">Buona offerta</span>');
+  if(p.desid>0&&p.prezzo<=p.desid)t.push('<span class="ok">Prezzo raggiunto</span>');
+  const day=p.aggiornato?new Date(p.aggiornato).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}):'';
+  return `<article class="item"><div class="row"><div><h3>${esc(p.nome)}</h3><p class="meta">${esc(CATS[p.cat]||'')}${day?' · prezzo inserito il '+day:''}</p></div>${d===null?'':`<div class="pct">${show(d)}</div>`}</div>
+  <p class="price"><b>${eur(p.prezzo)}</b>${p.abituale?` invece di ${eur(p.abituale)}`:''}${p.desid?` · desiderato ${eur(p.desid)}`:''}</p>
+  ${d===null?'':`<div class="bar${d>=50?' hot':''}" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,d))}%"></i><u style="left:${pref.soglia}%"></u></div>`}
+  ${d>=50?'<p class="meta">Controlla venditore e spedizione: Amazon può annullare gli ordini nati da un errore di prezzo.</p>':''}
+  <div class="tags">${t.join('')}</div>
+  <div class="acts"><a class="btn main" href="${esc(url)}" target="_blank" rel="noopener">${amazon(p.link)?'Apri Amazon':'Cerca su Amazon'}</a><a class="btn" href="https://www.idealo.it/risultati.html?q=${q}" target="_blank" rel="noopener">Cerca su Idealo</a><button data-e="${esc(p.id)}">Modifica</button><button data-d="${esc(p.id)}">Elimina</button></div></article>`};
+
+const draw=()=>{
+  $('out').textContent=pref.soglia+'%';
+  if(!ready){if(problem)$('lista').innerHTML=`<div class="empty"><h3>Prodotti non disponibili</h3><p>${esc(problem)}</p></div>`;return}
+  const v=items.filter(p=>pref.cats.includes(p.cat)),by=(a,b)=>off(b)-off(a);
+  const su=v.filter(p=>off(p)!==null&&off(p)>=pref.soglia).sort(by),giu=v.filter(p=>off(p)!==null&&off(p)<pref.soglia).sort(by),no=v.filter(p=>off(p)===null);
+  $('tit').textContent=su.length===1?'1 offerta sopra soglia':su.length?su.length+' offerte sopra soglia':'Offerte sopra soglia';
+  $('lista').innerHTML=su.length?su.map(card).join(''):!items.length?'<div class="empty"><h3>Nessun prodotto salvato</h3><p>Aggiungi il primo con il nome, il prezzo che vedi su Amazon e quello abituale.</p></div>':`<div class="empty"><h3>Nessuna offerta da ${pref.soglia}% in su</h3><p>Abbassa la soglia o controlla le categorie selezionate.</p></div>`;
+  $('verif').hidden=!no.length;$('lverif').innerHTML=no.map(card).join('');
+  $('sotto').hidden=!giu.length;$('nsotto').textContent=giu.length===1?'1 prodotto sotto la soglia':giu.length+' prodotti sotto la soglia';$('lsotto').innerHTML=giu.map(card).join('');
+};
+const calc=()=>{
+  const a=num($('prezzo').value),b=num($('abituale').value),d=a>0&&b>0?(b-a)/b*100:null;
+  $('cv').textContent=d===null?'–':show(d);
+  $('ct').textContent=d===null?(a>0?'Senza prezzo abituale: sconto da verificare.':'Inserisci i due prezzi per vedere il ribasso reale.'):d<0?'Costa più del solito.':`Risparmi ${eur(b-a)}. ${d>=pref.soglia?'Supera la tua soglia.':'È sotto la tua soglia.'}`;
+};
+const mode=()=>{$('ft').textContent=edit?'Modifica prodotto':'Aggiungi prodotto';$('salva').textContent=edit?'Salva modifiche':'Salva prodotto';$('annulla').hidden=!edit};
+const clear=()=>{edit=null;const c=$('cat').value;$('f').reset();$('cat').value=c;$('err').hidden=true;mode();calc()};
+const fail=(m,id)=>{$('err').textContent=m;$('err').hidden=false;if(id)$(id).focus()};
+const toast=(m,undo)=>{clearTimeout(timer);$('tm').textContent=m;$('undo').hidden=!undo;$('toast').hidden=false;timer=setTimeout(()=>{$('toast').hidden=true;lost=null},undo?9000:3500)};
+const snap=()=>window.claude?.hot?.snapshot?.(()=>({edit,v:FIELDS.map(i=>$(i).value)}));
+
+$('soglia').oninput=e=>{pref.soglia=+e.target.value;keep();draw();calc()};
+$('chips').onchange=()=>{pref.cats=[...$('chips').querySelectorAll('input:checked')].map(x=>x.value);keep();draw()};
+$('jump').onclick=()=>{$('f').scrollIntoView();$('nome').focus({preventScroll:true})};
+$('annulla').onclick=clear;
+$('f').addEventListener('input',()=>{calc();snap()});
+$('f').onsubmit=async e=>{
+  e.preventDefault();$('err').hidden=true;
+  const nome=$('nome').value.trim(),raw=$('link').value.trim(),link=raw?amazon(raw):'',prezzo=num($('prezzo').value),abituale=num($('abituale').value),desid=num($('desid').value);
+  if(!nome)return fail('Scrivi il nome del prodotto.','nome');
+  if(link===null)return fail('Il link deve essere di Amazon e iniziare con https://','link');
+  if(!(prezzo>0))return fail('Scrivi il prezzo attuale, per esempio 89,99.','prezzo');
+  if(Number.isNaN(abituale))return fail('Il prezzo abituale non è valido.','abituale');
+  if(Number.isNaN(desid))return fail('Il prezzo desiderato non è valido.','desid');
+  if(!db)return fail('Salvataggio non disponibile in questo browser.');
+  const old=items.find(p=>p.id===edit),id=edit||Date.now().toString(36)+Math.random().toString(36).slice(2,7),now=Date.now();
+  $('salva').disabled=true;
+  try{
+    await db.doc('products/'+id).set({nome,cat:$('cat').value,link,prezzo,abituale,desid,creato:old?.creato||now,aggiornato:old&&old.prezzo===prezzo?old.aggiornato||now:now});
+    const d=off({prezzo,abituale});clear();
+    toast(d!==null&&d<pref.soglia?'Salvato, ma è sotto la soglia: lo trovi in fondo all\'elenco.':'Prodotto salvato.');
+  }catch{fail('Non sono riuscito a salvare. I dati sono ancora nel modulo: riprova.')}
+  $('salva').disabled=false;
+};
+document.querySelector('main section').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const p=items.find(x=>x.id===(b.dataset.e||b.dataset.d));if(!p)return;
+  if(b.dataset.e){
+    edit=p.id;const it=n=>n?String(n).replace('.',','):'';
+    $('nome').value=p.nome;$('cat').value=p.cat;$('link').value=p.link||'';$('prezzo').value=it(p.prezzo);$('abituale').value=it(p.abituale);$('desid').value=it(p.desid);
+    $('err').hidden=true;mode();calc();$('f').scrollIntoView();$('prezzo').focus({preventScroll:true});
+  }else{
+    try{await db.doc('products/'+p.id).delete();if(edit===p.id)clear();lost=p;toast('Prodotto eliminato.',true)}catch{toast('Non sono riuscito a eliminarlo. Riprova.')}
+  }
+};
+$('undo').onclick=async()=>{if(!lost)return;const {id,...d}=lost;try{await db.doc('products/'+id).set(d);lost=null;toast('Prodotto ripristinato.')}catch{toast('Ripristino non riuscito. Riprova.',true)}};
+
+const start=s=>{if(s?.v){FIELDS.forEach((i,n)=>$(i).value=s.v[n]??'');if(!$('cat').value)$('cat').value='tel';edit=s.edit||null}mode();calc();draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+(async()=>{
+  const slow=setTimeout(()=>{problem='Il caricamento sta richiedendo troppo tempo. Controlla la connessione e riapri la pagina.';draw()},10000);
+  const no=()=>{clearTimeout(slow);problem='Non riesco a leggere i dati salvati in questo browser.';draw()};
+  try{
+    db=await window.claude?.use?.('db')||null;if(!db)return no();
+    db.collection('products').onSnapshot(s=>{
+      if(!s.docs.length&&s.metadata?.fromCache)return;
+      clearTimeout(slow);problem='';ready=true;
+      items=s.docs.map(x=>({...x.data(),id:x.id})).filter(p=>typeof p.nome==='string'&&p.prezzo>0);draw();
+    },no);
+  }catch{no()}
+})();
+}
+</script>
+</body>
+</html>
