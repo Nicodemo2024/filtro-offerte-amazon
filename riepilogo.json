@@ -1,0 +1,18 @@
+{
+  "data": "2026-12-27",
+  "totale": 130,
+  "aggiornati": 2,
+  "invariati": 126,
+  "soglie": [[20, 130], [30, 52], [40, 21], [50, 5]],
+  "migliori": [
+    {"nome": "Blink Outdoor 4 con videocitofono HD e modulo di sincronizzazione", "link": "https://www.amazon.it/dp/B0FLY8LB5R", "prezzo": 24.99, "abituale": 79.99, "rilevato": "2026-12-14"},
+    {"nome": "D-Link DWA-182 adattatore USB Wi-Fi AC1300", "link": "https://www.amazon.it/dp/B0099XFRIY", "prezzo": 12.99, "abituale": 28.36, "rilevato": "2026-12-18"},
+    {"nome": "Blink videocamera esterna 2K+ (ultimo modello)", "link": "https://www.amazon.it/dp/B0F95XVBGV", "prezzo": 107.99, "abituale": 220.87, "rilevato": "2026-12-14"},
+    {"nome": "JBL Quantum TWS auricolari gaming, nero", "link": "https://www.amazon.it/dp/B0B2MQTHL7", "prezzo": 53.99, "abituale": 109.42, "rilevato": "2026-12-16"},
+    {"nome": "Blink Outdoor 2K+ con Sync Module Core", "link": "https://www.amazon.it/dp/B0F95TFMSY", "prezzo": 34.99, "abituale": 70.79, "rilevato": "2026-12-19"}
+  ],
+  "nuovi": [
+    {"nome": "Xiaomi Redmi Buds 6 Lite, bianco", "link": "https://www.amazon.it/dp/B0D9YZQVQT", "prezzo": 20, "abituale": 36.12, "rilevato": "2026-12-26"},
+    {"nome": "Wacom One Small tavoletta grafica con penna (seconda variante)", "link": "https://www.amazon.it/dp/B0CCQQHPX8", "prezzo": 49.9, "abituale": 89.47, "rilevato": "2026-12-26"}
+  ]
+}
