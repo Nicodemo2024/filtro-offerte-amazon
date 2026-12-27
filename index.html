@@ -41,7 +41,21 @@ input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0;cursor
 #riep h3.gr{font-size:20px;margin:24px 0 12px}
 .griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 .griglia .item{margin:0;display:flex;flex-direction:column}.griglia .acts{margin-top:auto;padding-top:14px}
-#riep h4{font:500 19px/1.2 "Space Grotesk",Inter,sans-serif;margin:0}#riep .meta a{color:inherit}.dati{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0 0;font-size:15px}.dati dt{color:var(--soft)}.dati dd{margin:0;text-align:right;font-weight:600}
+#riep h4{font:500 19px/1.2 "Space Grotesk",Inter,sans-serif;margin:0}#riep .meta a{color:inherit}.graf{margin:14px 0 0}.graf figcaption{font-size:14px;font-weight:600}
+.graf .area{position:relative;height:120px;margin:10px 0 0 66px;touch-action:pan-y;cursor:crosshair}
+.graf svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.graf path,.graf line{fill:none;vector-effect:non-scaling-stroke}
+.graf .g{stroke:var(--line);stroke-width:1}.graf .m{stroke:var(--soft);stroke-width:1.5;stroke-dasharray:6 4}
+.graf .l{stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.graf .y{position:absolute;right:calc(100% + 8px);transform:translateY(-50%);font-size:13px;color:var(--soft);white-space:nowrap}
+.graf .pt{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--hot);border:2px solid var(--panel)}
+.graf .cur{position:absolute;top:0;bottom:0;width:1px;background:var(--soft)}
+.graf .tip{position:absolute;bottom:calc(100% + 4px);background:var(--ink);color:var(--bg);border-radius:4px;padding:4px 8px;font-size:13px;white-space:nowrap;pointer-events:none;z-index:1}
+.graf .x{display:flex;justify-content:space-between;margin:6px 0 0 66px;font-size:13px;color:var(--soft)}
+.graf .leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;font-size:13px;color:var(--soft)}
+.graf .leg span::before{content:"";display:inline-block;width:18px;margin-right:6px;vertical-align:middle;border-top:2px solid var(--ink)}
+.graf .leg .med::before{border-top:1.5px dashed var(--soft)}
+.dati{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0 0;font-size:15px}.dati dt{color:var(--soft)}.dati dd{margin:0;text-align:right;font-weight:600}
 </style>
 <header class="band top"><div class="in">
 <h1>Filtro offerte Amazon</h1>
@@ -222,14 +236,53 @@ $('undo').onclick=async()=>{if(!lost)return;const {id,...d}=lost;try{await db.do
 // Riepilogo del giorno: i dati stanno in riepilogo.json, accanto a questa pagina
 const giorno=s=>new Date(s+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
 const fa=s=>{const n=new Date();n.setHours(12,0,0,0);const g=Math.round((n-new Date(s+'T12:00'))/864e5);return g<=0?'oggi':g===1?'ieri':g+' giorni fa'};
+// Andamento settimanale: linea a gradini, asse da zero, media a 90 giorni tratteggiata
+const breve=s=>new Date(s+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+const GIORNO=864e5,tempo=s=>new Date(s+'T12:00').getTime();
+const punti=p=>{
+  const s=(Array.isArray(p.storico)?p.storico:[]).filter(q=>Array.isArray(q)&&/^\d{4}-\d\d-\d\d$/.test(q[0])&&q[1]>0);
+  if(s.length<2)return null;
+  const a=tempo(s[0][0]),b=tempo(s[s.length-1][0])+7*GIORNO,v=s.map(q=>q[1]),max=Math.max(...v),min=Math.min(...v),top=Math.max(max,p.abituale)*1.06;
+  return{s,max,min,X:t=>(t-a)/(b-a)*100,Y:n=>100-n/top*100};
+};
+const grafico=p=>{
+  const k=punti(p);if(!k)return '<p class="meta">Andamento dei prezzi non disponibile.</p>';
+  const {s,max,min,X,Y}=k,u=s[s.length-1];
+  const l=s.map(([g,n],i)=>(i?'H'+X(tempo(g)):'M0')+(i?'V':' ')+Y(n)).join('')+'H100';
+  const tacche=Y(min)-Y(max)>14?[max,min]:[max];
+  return `<figure class="graf"><figcaption>Andamento del prezzo negli ultimi 90 giorni</figcaption>
+  <div class="area" tabindex="0" role="img" data-s="${esc(JSON.stringify(p.storico))}" data-m="${esc(p.abituale)}" aria-label="${esc('Prezzo minimo per settimana: '+s.map(([g,n])=>breve(g)+' '+eur(n)).join(', ')+'. Media '+eur(p.abituale))}">
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[...tacche,0].map(n=>`<line class="g" x1="0" x2="100" y1="${Y(n)}" y2="${Y(n)}"/>`).join('')}<line class="m" x1="0" x2="100" y1="${Y(p.abituale)}" y2="${Y(p.abituale)}"/><path class="l" d="${l}"/></svg>
+  ${[...tacche,0].map(n=>`<span class="y" style="top:${Y(n)}%">${n?eur(n):'0 €'}</span>`).join('')}
+  <i class="pt" style="left:100%;top:${Y(u[1])}%"></i><i class="cur" hidden></i><span class="tip" hidden></span></div>
+  <div class="x"><span>${breve(s[0][0])}</span><span>sett. del ${breve(u[0])}</span></div>
+  <div class="leg"><span>Minimo della settimana</span><span class="med">Media ${eur(p.abituale)}</span></div></figure>`;
+};
+const indica=(el,i)=>{
+  const k=punti({storico:JSON.parse(el.dataset.s),abituale:+el.dataset.m});i=Math.max(0,Math.min(k.s.length-1,i));el.dataset.i=i;
+  const [g,n]=k.s[i],x=k.X(tempo(g)+3.5*GIORNO),c=el.querySelector('.cur'),t=el.querySelector('.tip');
+  c.hidden=t.hidden=false;c.style.left=x+'%';t.textContent=eur(n)+' · sett. del '+breve(g);
+  t.style.left=Math.max(0,Math.min(el.clientWidth-t.offsetWidth,x/100*el.clientWidth-t.offsetWidth/2))+'px';
+};
+const spegni=el=>{el.querySelector('.cur').hidden=el.querySelector('.tip').hidden=true};
+for(const e of['pointermove','pointerdown'])$('rc').addEventListener(e,ev=>{
+  const el=ev.target.closest('.area');if(!el)return;
+  const k=punti({storico:JSON.parse(el.dataset.s),abituale:+el.dataset.m}),r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*100;
+  let i=0;k.s.forEach((q,n)=>{if(k.X(tempo(q[0]))<=x)i=n});indica(el,i);
+});
+$('rc').addEventListener('pointerout',e=>{const el=e.target.closest('.area');if(el&&e.pointerType==='mouse'&&!el.contains(e.relatedTarget))spegni(el)});
+$('rc').addEventListener('focusin',e=>{const el=e.target.closest('.area');if(el&&el.matches(':focus-visible'))indica(el,99)});
+$('rc').addEventListener('focusout',e=>{const el=e.target.closest('.area');if(el)spegni(el)});
+$('rc').addEventListener('keydown',e=>{const el=e.target.closest('.area'),v={ArrowLeft:-1,ArrowRight:1}[e.key];if(el&&v){e.preventDefault();indica(el,+(el.dataset.i??99)+v)}});
 const voce=p=>{
-  const d=off(p),asin=(String(p.link).match(/\/dp\/([A-Z0-9]{10})$/)||[])[1];
+  const d=off(p);
   return `<article class="item"><div class="row"><h4>${esc(p.nome)}</h4><div class="pct">${show(d)}</div></div>
   <p class="price"><b>${eur(p.prezzo)}</b> invece di <s>${eur(p.abituale)}</s></p>
   <div class="bar${d>=50?' hot':''}" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,d))}%"></i></div>
   <dl class="dati"><dt>Risparmio</dt><dd>${eur(p.abituale-p.prezzo)}</dd><dt>Media 90 giorni</dt><dd>${eur(p.abituale)}</dd><dt>Rilevato il</dt><dd>${esc(giorno(p.rilevato))}<br>${fa(p.rilevato)}</dd></dl>
   ${d>=50?'<div class="tags"><span class="hot">Prezzo anomalo: controlla il venditore</span></div>':''}
-  <div class="acts"><a class="btn main" href="${esc(amazon(p.link)||'https://www.amazon.it/')}" target="_blank" rel="noopener">Offerta su Amazon</a>${asin?`<a class="btn" href="https://prezzaffari.com/prodotto/${asin}" target="_blank" rel="noopener">Storico prezzi</a>`:''}</div></article>`};
+  ${grafico(p)}
+  <div class="acts"><a class="btn main" href="${esc(amazon(p.link)||'https://www.amazon.it/')}" target="_blank" rel="noopener">Offerta su Amazon</a></div></article>`};
 (async()=>{
   try{
     const r=await fetch('riepilogo.json',{cache:'no-cache'});if(!r.ok)throw 0;
